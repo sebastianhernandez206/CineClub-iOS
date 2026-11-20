@@ -4,135 +4,97 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct MainTabView: View {
-    @EnvironmentObject private var authViewModel: AuthViewModel
     @AppStorage("userName") private var userName: String = ""
-    @AppStorage("userEmail") private var userEmail: String = ""
-    @AppStorage("userId") private var userId: Int = 0
+
+    @StateObject private var catalogoViewModel = CatalogoViewModel()
+    @State private var selectedTab: UserTab = .catalogo
+    @State private var isDrawerOpen: Bool = false
+
+    init() {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = UIColor(red: 18/255, green: 18/255, blue: 18/255, alpha: 0.98)
+        appearance.shadowColor = UIColor.white.withAlphaComponent(0.08)
+
+        let normalColor = UIColor(red: 113/255, green: 113/255, blue: 122/255, alpha: 1.0)
+        let selectedColor = UIColor(red: 229/255, green: 9/255, blue: 20/255, alpha: 1.0)
+
+        let itemAppearances = [
+            appearance.stackedLayoutAppearance,
+            appearance.inlineLayoutAppearance,
+            appearance.compactInlineLayoutAppearance
+        ]
+
+        for itemAppearance in itemAppearances {
+            itemAppearance.normal.iconColor = normalColor
+            itemAppearance.normal.titleTextAttributes = [.foregroundColor: normalColor]
+            itemAppearance.selected.iconColor = selectedColor
+            itemAppearance.selected.titleTextAttributes = [.foregroundColor: selectedColor]
+        }
+
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }
 
     var body: some View {
-        TabView {
-            placeholderScreen(
-                title: "Catálogo",
-                subtitle: "Próximamente: exploración y renta de películas físicas."
-            )
-            .tabItem {
-                Label("Catálogo", systemImage: "film")
-            }
-
-            placeholderScreen(
-                title: "Mis Rentas",
-                subtitle: "Próximamente: historial de rentas activas y folios."
-            )
-            .tabItem {
-                Label("Mis Rentas", systemImage: "clock.arrow.circlepath")
-            }
-
-            placeholderScreen(
-                title: "Mis Reseñas",
-                subtitle: "Próximamente: tus calificaciones y reseñas."
-            )
-            .tabItem {
-                Label("Mis Reseñas", systemImage: "star")
-            }
-
-            profilePlaceholder
-                .tabItem {
-                    Label("Perfil", systemImage: "person")
-                }
-        }
-        .tint(Theme.accentRed)
-    }
-
-    private func placeholderScreen(title: String, subtitle: String) -> some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                headerBar
-
-                Spacer()
-
-                VStack(spacing: 12) {
-                    StatusBadgeView(text: "Sesión Activa · Usuario", variant: .available)
-
-                    Text(title)
-                        .font(Theme.Typography.display)
-                        .foregroundStyle(Theme.textPrimary)
-
-                    Text(subtitle)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                }
-
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-        }
-    }
-
-    private var profilePlaceholder: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                headerBar
-
-                VStack(spacing: 16) {
-                    AvatarBadgeView(fullName: userName, size: 72)
-
-                    VStack(spacing: 4) {
-                        Text(userName.isEmpty ? "Miembro CineClub" : userName)
-                            .font(Theme.Typography.title)
-                            .foregroundStyle(Theme.textPrimary)
-
-                        Text(userEmail)
-                            .font(Theme.Typography.body)
-                            .foregroundStyle(Theme.textSecondary)
-
-                        Text("ID #\(userId)")
-                            .font(Theme.Typography.monoCaption)
-                            .foregroundStyle(Theme.textMuted)
-                            .padding(.top, 2)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(24)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                        .fill(Theme.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                                .stroke(Theme.surfaceBorder, lineWidth: 1)
-                        )
+        ZStack(alignment: .leading) {
+            TabView(selection: $selectedTab) {
+                CatalogoView(
+                    viewModel: catalogoViewModel,
+                    userName: userName,
+                    onOpenDrawer: openDrawer,
+                    onTapProfile: { selectedTab = .perfil }
                 )
-
-                Button {
-                    authViewModel.logout()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                        Text("Cerrar Sesión")
-                    }
+                .tag(UserTab.catalogo)
+                .tabItem {
+                    Label(UserTab.catalogo.title, systemImage: UserTab.catalogo.systemImage)
                 }
-                .buttonStyle(CineClubPrimaryButtonStyle())
 
-                Spacer()
+                MisRentasView(
+                    userName: userName,
+                    onOpenDrawer: openDrawer,
+                    onTapProfile: { selectedTab = .perfil }
+                )
+                .tag(UserTab.misRentas)
+                .tabItem {
+                    Label(UserTab.misRentas.title, systemImage: UserTab.misRentas.systemImage)
+                }
+
+                MisReseniasView(
+                    userName: userName,
+                    onOpenDrawer: openDrawer,
+                    onTapProfile: { selectedTab = .perfil }
+                )
+                .tag(UserTab.misResenias)
+                .tabItem {
+                    Label(UserTab.misResenias.title, systemImage: UserTab.misResenias.systemImage)
+                }
+
+                UserProfileView(onOpenDrawer: openDrawer)
+                    .tag(UserTab.perfil)
+                    .tabItem {
+                        Label(UserTab.perfil.title, systemImage: UserTab.perfil.systemImage)
+                    }
             }
-            .padding(.horizontal, 20)
+            .tint(Theme.accentRed)
+
+            // Lateral Drawer overlaying the full screen including TabBar
+            UserDrawerView(
+                isOpen: $isDrawerOpen,
+                selectedTab: $selectedTab,
+                userName: userName
+            )
         }
+        .preferredColorScheme(.dark)
     }
 
-    private var headerBar: some View {
-        HStack {
-            CineClubLogoView(size: .compact)
-            Spacer()
-            AvatarBadgeView(fullName: userName, size: 42)
+    private func openDrawer() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            isDrawerOpen = true
         }
-        .padding(.top, 8)
     }
 }
 
