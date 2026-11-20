@@ -10,6 +10,7 @@ struct AdminTabView: View {
     @AppStorage("userRole") private var userRole: String = ""
 
     @StateObject private var dashboardViewModel = AdminDashboardViewModel()
+    @StateObject private var adminPeliculasViewModel = AdminPeliculasViewModel()
     @State private var selectedSection: AdminSection = .dashboard
     @State private var isDrawerOpen: Bool = false
 
@@ -30,6 +31,7 @@ struct AdminTabView: View {
                     case .dashboard:
                         AdminDashboardView(
                             viewModel: dashboardViewModel,
+                            peliculasViewModel: adminPeliculasViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
                             onSelectSection: selectSection
@@ -37,9 +39,13 @@ struct AdminTabView: View {
 
                     case .peliculas:
                         AdminPeliculasView(
+                            viewModel: adminPeliculasViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
-                            onTapProfile: { selectSection(.perfil) }
+                            onTapProfile: { selectSection(.perfil) },
+                            onCatalogChanged: {
+                                Task { await dashboardViewModel.loadDashboard() }
+                            }
                         )
 
                     case .rentas:

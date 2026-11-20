@@ -7,6 +7,7 @@ import SwiftUI
 
 struct AdminDashboardView: View {
     @ObservedObject var viewModel: AdminDashboardViewModel
+    @ObservedObject var peliculasViewModel: AdminPeliculasViewModel
 
     let userName: String
     let onOpenDrawer: () -> Void
@@ -50,17 +51,23 @@ struct AdminDashboardView: View {
             .preferredColorScheme(.dark)
         }
         .sheet(isPresented: $showNuevaPeliculaSheet) {
-            AdminQuickSheetPlaceholder(
-                icon: "movieclapper.fill",
-                title: "Nueva Película",
-                subtitle: "Próximamente: formulario de alta de películas para el catálogo físico."
-            )
-            .presentationDetents([.medium])
-            .presentationDragIndicator(.visible)
-            .preferredColorScheme(.dark)
+            PeliculaFormSheet(
+                peliculaToEdit: nil,
+                availableGenres: peliculasViewModel.generos,
+                isSubmitting: peliculasViewModel.isSubmitting
+            ) { request in
+                let created = await peliculasViewModel.createPelicula(request)
+                if created {
+                    await viewModel.loadDashboard()
+                }
+                return created
+            }
         }
         .task {
             await viewModel.loadDashboard()
+            if peliculasViewModel.generos.count <= 1 {
+                await peliculasViewModel.fetchGeneros()
+            }
         }
     }
 
@@ -514,6 +521,7 @@ private struct AdminQuickSheetPlaceholder: View {
     ]
     return AdminDashboardView(
         viewModel: vm,
+        peliculasViewModel: AdminPeliculasViewModel(),
         userName: "Laura Mendoza",
         onOpenDrawer: {},
         onSelectSection: { _ in }

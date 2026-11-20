@@ -5,6 +5,25 @@
 
 import Foundation
 
+// MARK: - Admin Mutation Requests
+
+struct PeliculaUpsertRequest: Encodable, Sendable {
+    let titulo: String
+    let director: String
+    let anio: Int
+    let genero: String
+    let sinopsis: String
+    let precioSemanal: Double
+    let stockDisponible: Int
+    let posterUrl: String?
+}
+
+struct UpdateStockRequest: Encodable, Sendable {
+    let cantidad: Int
+}
+
+// MARK: - Pelicula Model
+
 struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
     let id: Int
     let titulo: String
