@@ -12,6 +12,11 @@ struct AdminTabView: View {
     @StateObject private var dashboardViewModel = AdminDashboardViewModel()
     @StateObject private var adminPeliculasViewModel = AdminPeliculasViewModel()
     @StateObject private var adminRentasViewModel = AdminRentasViewModel()
+    @StateObject private var adminUsuariosViewModel = AdminUsuariosViewModel()
+    @StateObject private var adminEmpleadosViewModel = AdminEmpleadosViewModel()
+    @StateObject private var adminReseniasViewModel = AdminReseniasViewModel()
+    @StateObject private var adminProfileViewModel = AdminProfileViewModel()
+
     @State private var selectedSection: AdminSection = .dashboard
     @State private var isDrawerOpen: Bool = false
 
@@ -66,13 +71,26 @@ struct AdminTabView: View {
 
                     case .usuarios:
                         AdminUsuariosView(
+                            viewModel: adminUsuariosViewModel,
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onTapProfile: { selectSection(.perfil) },
+                            onUsuariosChanged: {
+                                Task { await dashboardViewModel.loadDashboard() }
+                            }
+                        )
+
+                    case .empleados:
+                        AdminEmpleadosView(
+                            viewModel: adminEmpleadosViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
                             onTapProfile: { selectSection(.perfil) }
                         )
 
-                    case .empleados:
-                        AdminEmpleadosView(
+                    case .resenias:
+                        AdminReseniasView(
+                            viewModel: adminReseniasViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
                             onTapProfile: { selectSection(.perfil) }
@@ -80,7 +98,7 @@ struct AdminTabView: View {
 
                     case .perfil:
                         AdminProfileView(
-                            roleDisplayTitle: roleDisplayTitle,
+                            viewModel: adminProfileViewModel,
                             onOpenDrawer: openDrawer
                         )
                     }

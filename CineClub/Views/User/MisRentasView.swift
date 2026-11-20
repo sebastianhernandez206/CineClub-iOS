@@ -274,26 +274,13 @@ private struct RentaCardView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             // Poster Thumbnail
-            AsyncImage(url: renta.resolvedPosterURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .empty:
-                    posterFallback(showSpinner: renta.resolvedPosterURL != nil)
-                case .failure:
-                    posterFallback(showSpinner: false)
-                @unknown default:
-                    posterFallback(showSpinner: false)
-                }
-            }
-            .frame(width: 72, height: 102)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            MoviePosterView(source: renta.posterURL, iconSize: 20)
+                .frame(width: 72, height: 102)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
 
             // Info Column
             VStack(alignment: .leading, spacing: 8) {
@@ -341,20 +328,6 @@ private struct RentaCardView: View {
         case .activa: return Theme.textSecondary
         case .vencida: return Theme.statusRed
         case .devuelta: return Theme.textMuted
-        }
-    }
-
-    private func posterFallback(showSpinner: Bool) -> some View {
-        ZStack {
-            Color(hex: "#252528")
-            if showSpinner {
-                ProgressView()
-                    .tint(Theme.textMuted)
-            } else {
-                Image(systemName: "film")
-                    .font(.system(size: 20))
-                    .foregroundStyle(Theme.textMuted)
-            }
         }
     }
 }

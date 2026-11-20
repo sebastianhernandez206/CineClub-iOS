@@ -431,26 +431,13 @@ private struct AdminPeliculaRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             // Small Poster
-            AsyncImage(url: pelicula.resolvedPosterURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .empty:
-                    posterFallback(showSpinner: pelicula.resolvedPosterURL != nil)
-                case .failure:
-                    posterFallback(showSpinner: false)
-                @unknown default:
-                    posterFallback(showSpinner: false)
-                }
-            }
-            .frame(width: 48, height: 68)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            MoviePosterView(source: pelicula.posterURL, iconSize: 16)
+                .frame(width: 48, height: 68)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
 
             // Title + Genre · Year
             VStack(alignment: .leading, spacing: 4) {
@@ -513,21 +500,6 @@ private struct AdminPeliculaRowView: View {
             return "\(pelicula.genero) · \(pelicula.anio)"
         }
         return pelicula.genero
-    }
-
-    private func posterFallback(showSpinner: Bool) -> some View {
-        ZStack {
-            Color(hex: "#252528")
-            if showSpinner {
-                ProgressView()
-                    .scaleEffect(0.75)
-                    .tint(Theme.textMuted)
-            } else {
-                Image(systemName: "film")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Theme.textMuted)
-            }
-        }
     }
 }
 

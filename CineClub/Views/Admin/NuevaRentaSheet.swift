@@ -269,21 +269,7 @@ struct NuevaRentaSheet: View {
                                     Color(hex: "#1E1E20")
                                         .aspectRatio(2.0 / 3.0, contentMode: .fit)
                                         .overlay {
-                                            AsyncImage(url: pelicula.resolvedPosterURL) { phase in
-                                                switch phase {
-                                                case .success(let image):
-                                                    image
-                                                        .resizable()
-                                                        .scaledToFill()
-                                                default:
-                                                    ZStack {
-                                                        Color(hex: "#232326")
-                                                        Image(systemName: "film")
-                                                            .font(.system(size: 20))
-                                                            .foregroundStyle(Theme.textMuted)
-                                                    }
-                                                }
-                                            }
+                                            MoviePosterView(source: pelicula.posterURL, iconSize: 20)
                                         }
                                         .clipped()
 
@@ -322,26 +308,13 @@ struct NuevaRentaSheet: View {
             if let movie = selectedPelicula, let client = selectedCliente {
                 // RESUMEN Card
                 HStack(spacing: 14) {
-                    AsyncImage(url: movie.resolvedPosterURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        default:
-                            ZStack {
-                                Color(hex: "#252528")
-                                Image(systemName: "film")
-                                    .foregroundStyle(Theme.textMuted)
-                            }
-                        }
-                    }
-                    .frame(width: 68, height: 98)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Theme.surfaceBorder, lineWidth: 1)
-                    )
+                    MoviePosterView(source: movie.posterURL, iconSize: 22)
+                        .frame(width: 68, height: 98)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Theme.surfaceBorder, lineWidth: 1)
+                        )
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("RESUMEN")

@@ -341,7 +341,7 @@ struct AdminRentasView: View {
                         renta: renta,
                         peliculaTitle: viewModel.peliculaTitle(for: renta),
                         clienteName: viewModel.clienteName(for: renta),
-                        posterURL: viewModel.resolvedPosterURL(for: renta),
+                        posterSource: viewModel.posterSource(for: renta),
                         onTapInfo: {
                             viewModel.clearMessages()
                             rentaForOptions = renta
@@ -449,7 +449,7 @@ private struct AdminRentaCardView: View {
     let renta: Renta
     let peliculaTitle: String
     let clienteName: String
-    let posterURL: URL?
+    let posterSource: String?
     let onTapInfo: () -> Void
     let onPrimaryAction: () -> Void
 
@@ -461,27 +461,13 @@ private struct AdminRentaCardView: View {
             // Tappable Left Info Area -> Prórroga / Eliminar options
             Button(action: onTapInfo) {
                 HStack(alignment: .top, spacing: 12) {
-                    AsyncImage(url: posterURL) { phase in
-                        switch phase {
-                        case .success(let image):
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        default:
-                            ZStack {
-                                Color(hex: "#252528")
-                                Image(systemName: "film")
-                                    .font(.system(size: 18))
-                                    .foregroundStyle(Theme.textMuted)
-                            }
-                        }
-                    }
-                    .frame(width: 58, height: 86)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Theme.surfaceBorder, lineWidth: 1)
-                    )
+                    MoviePosterView(source: posterSource, iconSize: 18)
+                        .frame(width: 58, height: 86)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(Theme.surfaceBorder, lineWidth: 1)
+                        )
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text(peliculaTitle)
@@ -711,83 +697,6 @@ private struct AdminRentaOptionsSheet: View {
                 )
         )
         .buttonStyle(.plain)
-    }
-}
-
-// MARK: - Reusable Admin Placeholder Layout (for upcoming Usuarios & Empleados views)
-
-struct AdminSectionPlaceholderView: View {
-    let kicker: String
-    let title: String
-    let icon: String
-    let subtitle: String
-    let userName: String
-    let onOpenDrawer: () -> Void
-    let onTapProfile: () -> Void
-
-    var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                HStack(spacing: 14) {
-                    Button(action: onOpenDrawer) {
-                        Image(systemName: "line.3.horizontal")
-                            .font(.system(size: 19, weight: .medium))
-                            .foregroundStyle(Theme.textSecondary)
-                            .frame(width: 32, height: 36)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(kicker)
-                            .font(Theme.Typography.sectionKicker)
-                            .tracking(1.6)
-                            .foregroundStyle(Theme.textMuted)
-
-                        Text(title)
-                            .font(.system(size: 28, weight: .heavy))
-                            .foregroundStyle(Theme.textPrimary)
-                    }
-
-                    Spacer()
-
-                    Button(action: onTapProfile) {
-                        AvatarBadgeView(fullName: userName, size: 44)
-                    }
-                    .buttonStyle(.plain)
-                }
-                .padding(.top, 8)
-
-                Spacer()
-
-                VStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color(hex: "#2C1214"))
-                            .frame(width: 66, height: 66)
-
-                        Image(systemName: icon)
-                            .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(Theme.accentRed)
-                    }
-
-                    Text(title)
-                        .font(Theme.Typography.title)
-                        .foregroundStyle(Theme.textPrimary)
-
-                    Text(subtitle)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 20)
-                }
-
-                Spacer()
-            }
-            .padding(.horizontal, 18)
-        }
     }
 }
 

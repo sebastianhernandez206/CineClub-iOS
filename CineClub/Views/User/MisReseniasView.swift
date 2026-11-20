@@ -258,26 +258,13 @@ private struct MyReseniaCardView: View {
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             // Small Movie Poster
-            AsyncImage(url: resenia.resolvedPosterURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .empty:
-                    posterFallback(showSpinner: resenia.resolvedPosterURL != nil)
-                case .failure:
-                    posterFallback(showSpinner: false)
-                @unknown default:
-                    posterFallback(showSpinner: false)
-                }
-            }
-            .frame(width: 58, height: 84)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            MoviePosterView(source: resenia.posterURL, iconSize: 18)
+                .frame(width: 58, height: 84)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 8) {
@@ -348,20 +335,6 @@ private struct MyReseniaCardView: View {
                         .stroke(Theme.surfaceBorder, lineWidth: 1)
                 )
         )
-    }
-
-    private func posterFallback(showSpinner: Bool) -> some View {
-        ZStack {
-            Color(hex: "#252528")
-            if showSpinner {
-                ProgressView()
-                    .tint(Theme.textMuted)
-            } else {
-                Image(systemName: "film")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Theme.textMuted)
-            }
-        }
     }
 }
 

@@ -142,26 +142,13 @@ struct DevolucionSheet: View {
 
     private var movieSummaryCard: some View {
         HStack(spacing: 14) {
-            AsyncImage(url: viewModel.resolvedPosterURL(for: renta)) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                default:
-                    ZStack {
-                        Color(hex: "#252528")
-                        Image(systemName: "film")
-                            .foregroundStyle(Theme.textMuted)
-                    }
-                }
-            }
-            .frame(width: 62, height: 90)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(Theme.surfaceBorder, lineWidth: 1)
-            )
+            MoviePosterView(source: viewModel.posterSource(for: renta), iconSize: 20)
+                .frame(width: 62, height: 90)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                )
 
             VStack(alignment: .leading, spacing: 7) {
                 Text(viewModel.peliculaTitle(for: renta))

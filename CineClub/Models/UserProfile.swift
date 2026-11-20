@@ -13,6 +13,7 @@ struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
     let correo: String
     let rol: String?
     let fechaRegistro: String?
+    let activo: Bool
 
     var memberSinceText: String {
         guard let fechaRegistro,
@@ -48,6 +49,10 @@ struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
         case fechaCreacionSnake = "fecha_creacion"
         case createdAt
         case createdAtSnake = "created_at"
+
+        case activo
+        case estado
+        case estatus
     }
 
     init(
@@ -55,13 +60,15 @@ struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
         nombreCompleto: String,
         correo: String,
         rol: String? = nil,
-        fechaRegistro: String? = nil
+        fechaRegistro: String? = nil,
+        activo: Bool = true
     ) {
         self.id = id
         self.nombreCompleto = nombreCompleto
         self.correo = correo
         self.rol = rol
         self.fechaRegistro = fechaRegistro
+        self.activo = activo
     }
 
     init(from decoder: Decoder) throws {
@@ -75,6 +82,16 @@ struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
             from: container,
             keys: [.fechaRegistro, .fechaRegistroSnake, .fechaCreacion, .fechaCreacionSnake, .createdAt, .createdAtSnake]
         )
+
+        if let flag = try? container.decode(Bool.self, forKey: .activo) {
+            self.activo = flag
+        } else if let intFlag = try? container.decode(Int.self, forKey: .activo) {
+            self.activo = intFlag != 0
+        } else if let status = Self.decodeString(from: container, keys: [.estado, .estatus])?.uppercased() {
+            self.activo = status != "INACTIVO" && status != "INACTIVA" && status != "BAJA"
+        } else {
+            self.activo = true
+        }
     }
 
     private static func decodeInt(
@@ -99,7 +116,13 @@ struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
     }
 }
 
-// MARK: - Update Request
+// MARK: - Create & Update Requests
+
+struct CreateUserRequest: Encodable, Sendable {
+    let nombreCompleto: String
+    let correo: String
+    let password: String
+}
 
 struct UpdateUserProfileRequest: Encodable, Sendable {
     let nombreCompleto: String
@@ -120,4 +143,15 @@ struct UpdateUserProfileRequest: Encodable, Sendable {
             try container.encode(password, forKey: .password)
         }
     }
+}
+
+// MARK: - Preview Samples
+
+extension UserProfile {
+    static let previewSamples: [UserProfile] = [
+        UserProfile(id: 1, nombreCompleto: "Mariana Pérez", correo: "mariana.pérez@correo.com"),
+        UserProfile(id: 2, nombreCompleto: "Jorge Ramírez", correo: "jorge.ramírez@correo.com"),
+        UserProfile(id: 3, nombreCompleto: "Paola Torres", correo: "paola.torres@correo.com"),
+        UserProfile(id: 4, nombreCompleto: "Andrés Silva", correo: "andrés.silva@correo.com")
+    ]
 }

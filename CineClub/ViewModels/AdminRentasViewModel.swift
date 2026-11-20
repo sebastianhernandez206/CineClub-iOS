@@ -9,10 +9,10 @@ import Foundation
 // MARK: - Estado Filter
 
 enum AdminRentaEstadoFilter: String, CaseIterable, Identifiable, Sendable {
-    case todas = "TODAS"
-    case activas = "ACTIVA"
-    case vencidas = "VENCIDA"
-    case devueltas = "DEVUELTA"
+    case todas = "todas"
+    case activas = "activas"
+    case vencidas = "vencidas"
+    case devueltas = "devueltas"
 
     var id: String { rawValue }
 
@@ -62,7 +62,7 @@ final class AdminRentasViewModel: ObservableObject {
     }
 
     var vencidasCount: Int {
-        rentas.filter { $0.isEffectivelyOverdue }.count
+        rentas.filter { $0.estado == .vencida || $0.isEffectivelyOverdue }.count
     }
 
     var headerSummaryLabel: String {
@@ -78,9 +78,9 @@ final class AdminRentasViewModel: ObservableObject {
             case .todas:
                 matchesEstado = true
             case .activas:
-                matchesEstado = renta.estado == .activa && !renta.isEffectivelyOverdue
+                matchesEstado = renta.estado == .activa
             case .vencidas:
-                matchesEstado = renta.isEffectivelyOverdue
+                matchesEstado = renta.estado == .vencida || renta.isEffectivelyOverdue
             case .devueltas:
                 matchesEstado = renta.estado == .devuelta
             }
@@ -129,6 +129,13 @@ final class AdminRentasViewModel: ObservableObject {
             return movie.titulo
         }
         return renta.tituloPelicula
+    }
+
+    func posterSource(for renta: Renta) -> String? {
+        if let source = renta.posterURL?.trimmingCharacters(in: .whitespacesAndNewlines), !source.isEmpty {
+            return source
+        }
+        return todasPeliculas.first(where: { $0.id == renta.idPelicula })?.posterURL
     }
 
     func resolvedPosterURL(for renta: Renta) -> URL? {

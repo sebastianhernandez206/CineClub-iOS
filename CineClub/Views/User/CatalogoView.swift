@@ -376,20 +376,12 @@ private struct PeliculaCardView: View {
                 Color(hex: "#1A1A1A")
                     .aspectRatio(2.0 / 3.0, contentMode: .fit)
                     .overlay {
-                        AsyncImage(url: pelicula.resolvedPosterURL) { phase in
-                            switch phase {
-                            case .success(let image):
-                                image
-                                    .resizable()
-                                    .scaledToFill()
-                            case .empty:
-                                posterPlaceholder(showSpinner: pelicula.resolvedPosterURL != nil)
-                            case .failure:
-                                posterPlaceholder(showSpinner: false)
-                            @unknown default:
-                                posterPlaceholder(showSpinner: false)
-                            }
-                        }
+                        MoviePosterView(
+                            source: pelicula.posterURL,
+                            title: pelicula.titulo,
+                            iconSize: 28,
+                            showTitleInPlaceholder: true
+                        )
                     }
                     .clipped()
 
@@ -436,33 +428,6 @@ private struct PeliculaCardView: View {
             return "\(pelicula.anio) · \(pelicula.genero)"
         }
         return pelicula.genero
-    }
-
-    private func posterPlaceholder(showSpinner: Bool) -> some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#222222"), Color(hex: "#151515")],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            if showSpinner {
-                ProgressView()
-                    .tint(Theme.textMuted)
-            } else {
-                VStack(spacing: 8) {
-                    Image(systemName: "film")
-                        .font(.system(size: 28, weight: .light))
-                        .foregroundStyle(Theme.textMuted.opacity(0.7))
-                    Text(pelicula.titulo)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.textMuted)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .padding(.horizontal, 12)
-                }
-            }
-        }
     }
 }
 

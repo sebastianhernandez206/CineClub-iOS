@@ -33,7 +33,9 @@ struct PeliculaDetailView: View {
                     VStack(alignment: .leading, spacing: 22) {
                         titleAndRatingSection
                         metadataGrid
-                        synopsisSection
+                        if pelicula.hasSynopsis {
+                            synopsisSection
+                        }
                         reviewsSection
                     }
                     .padding(.horizontal, 20)
@@ -53,20 +55,12 @@ struct PeliculaDetailView: View {
 
     private var heroHeader: some View {
         ZStack(alignment: .bottomLeading) {
-            AsyncImage(url: pelicula.resolvedPosterURL) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .empty:
-                    posterPlaceholder(showSpinner: true)
-                case .failure:
-                    posterPlaceholder(showSpinner: false)
-                @unknown default:
-                    posterPlaceholder(showSpinner: false)
-                }
-            }
+            MoviePosterView(
+                source: pelicula.posterURL,
+                title: pelicula.titulo,
+                iconSize: 48,
+                showTitleInPlaceholder: false
+            )
             .frame(maxWidth: .infinity)
             .frame(height: 390)
             .clipped()
@@ -114,24 +108,6 @@ struct PeliculaDetailView: View {
             .padding(.bottom, 12)
         }
         .frame(height: 390)
-    }
-
-    private func posterPlaceholder(showSpinner: Bool) -> some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(hex: "#232323"), Theme.surface, Theme.background],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            if showSpinner {
-                ProgressView()
-                    .tint(Theme.accentRed)
-            } else {
-                Image(systemName: "film")
-                    .font(.system(size: 48, weight: .light))
-                    .foregroundStyle(Theme.textMuted.opacity(0.6))
-            }
-        }
     }
 
     // MARK: - Title & Rating

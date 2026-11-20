@@ -35,7 +35,7 @@ final class MisRentasViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let queryItems = [URLQueryItem(name: "estado", value: targetEstado.rawValue)]
+            let queryItems = [URLQueryItem(name: "estado", value: targetEstado.queryValue)]
             let fetched: [Renta] = try await networkManager.request(
                 endpoint: "/usuarios/\(userId)/rentas",
                 method: .get,

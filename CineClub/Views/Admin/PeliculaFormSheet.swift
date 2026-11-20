@@ -495,16 +495,27 @@ struct PeliculaFormSheet: View {
             return
         }
 
+        let resolvedFechaEstreno: String = {
+            if let existing = peliculaToEdit?.fechaEstreno?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !existing.isEmpty,
+               existing.hasPrefix("\(yearValue)-") {
+                return existing
+            }
+            return String(format: "%04d-01-01", yearValue)
+        }()
+
         let trimmedPoster = posterURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSynopsis = sinopsis.trimmingCharacters(in: .whitespacesAndNewlines)
+
         let request = PeliculaUpsertRequest(
             titulo: trimmedTitle,
-            director: trimmedDirector,
-            anio: yearValue,
             genero: trimmedGenre,
-            sinopsis: sinopsis.trimmingCharacters(in: .whitespacesAndNewlines),
-            precioSemanal: priceValue,
+            director: trimmedDirector,
+            fechaEstreno: resolvedFechaEstreno,
+            costoRenta: priceValue,
             stockDisponible: max(0, stockDisponible),
-            posterUrl: trimmedPoster.isEmpty ? nil : trimmedPoster
+            imagenArchivo: trimmedPoster.isEmpty ? nil : trimmedPoster,
+            sinopsis: trimmedSynopsis.isEmpty ? nil : trimmedSynopsis
         )
 
         Task {

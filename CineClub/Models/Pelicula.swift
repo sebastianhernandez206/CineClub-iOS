@@ -9,13 +9,40 @@ import Foundation
 
 struct PeliculaUpsertRequest: Encodable, Sendable {
     let titulo: String
-    let director: String
-    let anio: Int
     let genero: String
-    let sinopsis: String
-    let precioSemanal: Double
+    let director: String
+    let fechaEstreno: String
+    let costoRenta: Double
     let stockDisponible: Int
-    let posterUrl: String?
+    let imagenArchivo: String?
+    let sinopsis: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case titulo
+        case genero
+        case director
+        case fechaEstreno
+        case costoRenta
+        case stockDisponible
+        case imagenArchivo
+        case sinopsis
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(titulo, forKey: .titulo)
+        try container.encode(genero, forKey: .genero)
+        try container.encode(director, forKey: .director)
+        try container.encode(fechaEstreno, forKey: .fechaEstreno)
+        try container.encode(costoRenta, forKey: .costoRenta)
+        try container.encode(stockDisponible, forKey: .stockDisponible)
+        if let imagenArchivo, !imagenArchivo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            try container.encode(imagenArchivo, forKey: .imagenArchivo)
+        }
+        if let sinopsis, !sinopsis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            try container.encode(sinopsis, forKey: .sinopsis)
+        }
+    }
 }
 
 struct UpdateStockRequest: Encodable, Sendable {
@@ -29,6 +56,7 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
     let titulo: String
     let sinopsis: String
     let director: String
+    let fechaEstreno: String?
     let anio: Int
     let genero: String
     let precioSemanal: Double
@@ -52,12 +80,20 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         String(format: "%.1f", calificacionPromedio)
     }
 
+    var hasSynopsis: Bool {
+        !sinopsis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var resolvedPosterURL: URL? {
-        guard let posterURL,
-              !posterURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard let posterURL else { return nil }
+        let trimmed = posterURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              url.host != nil else {
             return nil
         }
-        return URL(string: posterURL.trimmingCharacters(in: .whitespacesAndNewlines))
+        return url
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -76,6 +112,8 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
 
         case director
 
+        case fechaEstreno
+        case fechaEstrenoSnake = "fecha_estreno"
         case anio
         case anioEstreno
         case anioEstrenoSnake = "anio_estreno"
@@ -86,13 +124,13 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         case genre
         case categoria
 
+        case costoRenta
+        case costoRentaSnake = "costo_renta"
         case precioSemanal
         case precioSemanalSnake = "precio_semanal"
         case precioRenta
         case precioRentaSnake = "precio_renta"
         case precio
-        case costoRenta
-        case costoRentaSnake = "costo_renta"
 
         case stockDisponible
         case stockDisponibleSnake = "stock_disponible"
@@ -107,6 +145,8 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         case copiasTotales
         case copiasTotalesSnake = "copias_totales"
 
+        case imagenArchivo
+        case imagenArchivoSnake = "imagen_archivo"
         case posterUrl
         case posterURL = "poster_url"
         case imagenUrl
@@ -119,10 +159,10 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         case imagen
         case poster
 
-        case calificacionPromedio
-        case calificacionPromedioSnake = "calificacion_promedio"
         case ratingPromedio
         case ratingPromedioSnake = "rating_promedio"
+        case calificacionPromedio
+        case calificacionPromedioSnake = "calificacion_promedio"
         case rating
         case calificacion
         case promedio
@@ -149,6 +189,7 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         titulo: String,
         sinopsis: String = "",
         director: String = "",
+        fechaEstreno: String? = nil,
         anio: Int = 2024,
         genero: String = "",
         precioSemanal: Double = 0,
@@ -165,6 +206,7 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         self.titulo = titulo
         self.sinopsis = sinopsis
         self.director = director
+        self.fechaEstreno = fechaEstreno
         self.anio = anio
         self.genero = genero
         self.precioSemanal = precioSemanal
@@ -181,9 +223,9 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
-        guard let decodedId = Self.decodeInt(from: container, keys: [.id, .idPelicula, .idPeliculaSnake]) else {
+        guard let decodedId = Self.decodeInt(from: container, keys: [.idPelicula, .idPeliculaSnake, .id]) else {
             throw DecodingError.keyNotFound(
-                CodingKeys.id,
+                CodingKeys.idPelicula,
                 DecodingError.Context(
                     codingPath: decoder.codingPath,
                     debugDescription: "No se encontró el identificador de la película."
@@ -195,11 +237,17 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         self.titulo = Self.decodeString(from: container, keys: [.titulo, .title, .nombre]) ?? "Sin título"
         self.sinopsis = Self.decodeString(from: container, keys: [.sinopsis, .descripcion, .description, .resumen]) ?? ""
         self.director = Self.decodeString(from: container, keys: [.director]) ?? "Desconocido"
-        self.anio = Self.decodeInt(from: container, keys: [.anio, .anioEstreno, .anioEstrenoSnake, .anioLanzamiento, .year]) ?? 0
+
+        let decodedFechaEstreno = Self.decodeString(from: container, keys: [.fechaEstreno, .fechaEstrenoSnake])
+        self.fechaEstreno = decodedFechaEstreno
+
+        let directYear = Self.decodeInt(from: container, keys: [.anio, .anioEstreno, .anioEstrenoSnake, .anioLanzamiento, .year])
+        self.anio = directYear ?? Self.extractYear(from: decodedFechaEstreno) ?? 0
+
         self.genero = Self.decodeString(from: container, keys: [.genero, .genre, .categoria]) ?? "General"
         self.precioSemanal = Self.decodeDouble(
             from: container,
-            keys: [.precioSemanal, .precioSemanalSnake, .precioRenta, .precioRentaSnake, .precio, .costoRenta, .costoRentaSnake]
+            keys: [.costoRenta, .costoRentaSnake, .precioSemanal, .precioSemanalSnake, .precioRenta, .precioRentaSnake, .precio]
         ) ?? 0
         self.stockDisponible = Self.decodeInt(
             from: container,
@@ -208,16 +256,35 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         self.stockTotal = Self.decodeInt(from: container, keys: [.stockTotal, .stockTotalSnake, .copiasTotales, .copiasTotalesSnake])
         self.posterURL = Self.decodeString(
             from: container,
-            keys: [.posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada, .portadaUrl, .portadaURL, .imagen, .poster]
+            keys: [.imagenArchivo, .imagenArchivoSnake, .posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada, .portadaUrl, .portadaURL, .imagen, .poster]
         )
         self.calificacionPromedio = Self.decodeDouble(
             from: container,
-            keys: [.calificacionPromedio, .calificacionPromedioSnake, .ratingPromedio, .ratingPromedioSnake, .rating, .calificacion, .promedio, .puntuacion]
+            keys: [.ratingPromedio, .ratingPromedioSnake, .calificacionPromedio, .calificacionPromedioSnake, .rating, .calificacion, .promedio, .puntuacion]
         ) ?? 0
         self.totalResenias = Self.decodeInt(from: container, keys: [.totalResenias, .totalReseniasSnake, .numResenias, .numReseniasSnake])
         self.duracionMinutos = Self.decodeInt(from: container, keys: [.duracion, .duracionMinutos, .duracionMinutosSnake])
         self.clasificacion = Self.decodeString(from: container, keys: [.clasificacion])
         self.disponibleFlag = Self.decodeBool(from: container, keys: [.disponible, .estaDisponible, .estaDisponibleSnake])
+    }
+
+    // MARK: - Year Extraction from fechaEstreno ("yyyy-MM-dd")
+
+    private static func extractYear(from fechaEstreno: String?) -> Int? {
+        guard let fechaEstreno else { return nil }
+        let trimmed = fechaEstreno.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if let date = Renta.parseDate(trimmed) {
+            return Calendar.current.component(.year, from: date)
+        }
+
+        // Direct fallback for "YYYY-MM-DD" prefix
+        let prefix4 = String(trimmed.prefix(4))
+        if prefix4.count == 4, let year = Int(prefix4) {
+            return year
+        }
+        return nil
     }
 
     // MARK: - Flexible Decoding Helpers
@@ -293,26 +360,25 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
 extension Pelicula {
     static let previewSamples: [Pelicula] = [
         Pelicula(
-            id: 1,
-            titulo: "El Último Silencio",
-            sinopsis: "Un pianista retirado descubre una grabación oculta que revela un misterio familiar sepultado durante décadas.",
-            director: "Sofía Morales",
-            anio: 2024,
-            genero: "Drama",
-            precioSemanal: 65.0,
-            stockDisponible: 4,
-            stockTotal: 5,
-            posterURL: nil,
-            calificacionPromedio: 4.8,
-            totalResenias: 12,
-            duracionMinutos: 118,
-            clasificacion: "B15"
+            id: 30008,
+            titulo: "Blade Runner 2049",
+            sinopsis: "",
+            director: "Denis Villeneuve",
+            fechaEstreno: "2017-10-06",
+            anio: 2017,
+            genero: "Ciencia Ficción",
+            precioSemanal: 50.0,
+            stockDisponible: 3,
+            posterURL: "blade_runner_2049.jpg",
+            calificacionPromedio: 4.0,
+            totalResenias: 2
         ),
         Pelicula(
             id: 2,
             titulo: "Medianoche",
             sinopsis: "En una ciudad sin electricidad, una locutora de radio recibe una llamada que predice los eventos de la noche.",
             director: "Diego Navarro",
+            fechaEstreno: "2023-05-14",
             anio: 2023,
             genero: "Suspenso",
             precioSemanal: 55.0,
@@ -320,15 +386,14 @@ extension Pelicula {
             stockTotal: 3,
             posterURL: nil,
             calificacionPromedio: 4.6,
-            totalResenias: 8,
-            duracionMinutos: 104,
-            clasificacion: "B"
+            totalResenias: 8
         ),
         Pelicula(
             id: 3,
             titulo: "Horizonte Rojo",
-            sinopsis: "Una expedición espacial pierde contacto con la Tierra justo antes de cruzar la órbita de Marte.",
+            sinopsis: "",
             director: "Carlos Vega",
+            fechaEstreno: "2022-08-21",
             anio: 2022,
             genero: "Acción",
             precioSemanal: 70.0,
@@ -336,9 +401,7 @@ extension Pelicula {
             stockTotal: 4,
             posterURL: nil,
             calificacionPromedio: 4.4,
-            totalResenias: 19,
-            duracionMinutos: 132,
-            clasificacion: "B15"
+            totalResenias: 19
         )
     ]
 }

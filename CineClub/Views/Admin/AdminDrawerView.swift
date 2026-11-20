@@ -13,6 +13,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
     case rentas
     case usuarios
     case empleados
+    case resenias
     case perfil
 
     var id: String { rawValue }
@@ -24,6 +25,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
         case .rentas: return "Rentas"
         case .usuarios: return "Usuarios"
         case .empleados: return "Empleados"
+        case .resenias: return "Reseñas"
         case .perfil: return "Perfil"
         }
     }
@@ -35,6 +37,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
         case .rentas: return "Rentas"
         case .usuarios: return "Usuarios"
         case .empleados: return "Empleados"
+        case .resenias: return "Reseñas"
         case .perfil: return "Perfil"
         }
     }
@@ -46,6 +49,7 @@ enum AdminSection: String, CaseIterable, Identifiable {
         case .rentas: return "clock.arrow.circlepath"
         case .usuarios: return "person.2"
         case .empleados: return "person.badge.shield.checkmark"
+        case .resenias: return "star.bubble"
         case .perfil: return "person"
         }
     }

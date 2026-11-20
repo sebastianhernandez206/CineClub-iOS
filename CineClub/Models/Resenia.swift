@@ -33,11 +33,15 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
     let fecha: String?
 
     var resolvedPosterURL: URL? {
-        guard let posterURL,
-              !posterURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard let posterURL else { return nil }
+        let trimmed = posterURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(),
+              (scheme == "http" || scheme == "https"),
+              url.host != nil else {
             return nil
         }
-        return URL(string: posterURL.trimmingCharacters(in: .whitespacesAndNewlines))
+        return url
     }
 
     var formattedFecha: String {
@@ -46,30 +50,10 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         }
 
         let trimmed = fecha.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // ISO8601 (with or without fractional seconds)
-        let isoFormatter = ISO8601DateFormatter()
-        isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = isoFormatter.date(from: trimmed) {
+        if let date = Renta.parseDate(trimmed) {
             return Self.displayFormatter.string(from: date)
         }
 
-        isoFormatter.formatOptions = [.withInternetDateTime]
-        if let date = isoFormatter.date(from: trimmed) {
-            return Self.displayFormatter.string(from: date)
-        }
-
-        // Common SQL/Java LocalDateTime & LocalDate formats
-        for format in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"] {
-            let parser = DateFormatter()
-            parser.locale = Locale(identifier: "en_US_POSIX")
-            parser.dateFormat = format
-            if let date = parser.date(from: trimmed) {
-                return Self.displayFormatter.string(from: date)
-            }
-        }
-
-        // Fallback: keep first 10 chars if YYYY-MM-DD prefix exists
         return String(trimmed.prefix(10))
     }
 
@@ -102,6 +86,8 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         case tituloPeliculaSnake = "titulo_pelicula"
         case peliculaTitulo
 
+        case imagenArchivo
+        case imagenArchivoSnake = "imagen_archivo"
         case posterUrl
         case posterURL = "poster_url"
         case imagenUrl
@@ -148,6 +134,8 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         case idPeliculaSnake = "id_pelicula"
         case titulo
         case title
+        case imagenArchivo
+        case imagenArchivoSnake = "imagen_archivo"
         case posterUrl
         case posterURL = "poster_url"
         case imagenUrl
@@ -217,12 +205,12 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
 
         let nestedPoster = Self.decodeNestedMovieString(
             from: nestedMovie,
-            keys: [.posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
+            keys: [.imagenArchivo, .imagenArchivoSnake, .posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
         )
 
         self.posterURL = Self.decodeString(
             from: container,
-            keys: [.posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
+            keys: [.imagenArchivo, .imagenArchivoSnake, .posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
         ) ?? nestedPoster
 
         self.comentario = decodedComentario
