@@ -5,11 +5,16 @@
 
 import Foundation
 
-// MARK: - Create Request
+// MARK: - Create & Update Requests
 
 struct CreateReseniaRequest: Encodable, Sendable {
     let idPelicula: Int
     let idUsuario: Int
+    let comentario: String
+    let rating: Int
+}
+
+struct UpdateReseniaRequest: Encodable, Sendable {
     let comentario: String
     let rating: Int
 }
@@ -22,9 +27,18 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
     let idUsuario: Int
     let nombreUsuario: String
     let tituloPelicula: String?
+    let posterURL: String?
     let comentario: String
     let rating: Int
     let fecha: String?
+
+    var resolvedPosterURL: URL? {
+        guard let posterURL,
+              !posterURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return URL(string: posterURL.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
 
     var formattedFecha: String {
         guard let fecha, !fecha.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -86,6 +100,15 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
 
         case tituloPelicula
         case tituloPeliculaSnake = "titulo_pelicula"
+        case peliculaTitulo
+
+        case posterUrl
+        case posterURL = "poster_url"
+        case imagenUrl
+        case imagenURL = "imagen_url"
+        case urlPoster
+        case urlPosterSnake = "url_poster"
+        case portada
 
         case comentario
         case comment
@@ -124,6 +147,14 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         case idPelicula
         case idPeliculaSnake = "id_pelicula"
         case titulo
+        case title
+        case posterUrl
+        case posterURL = "poster_url"
+        case imagenUrl
+        case imagenURL = "imagen_url"
+        case urlPoster
+        case urlPosterSnake = "url_poster"
+        case portada
     }
 
     init(
@@ -132,6 +163,7 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         idUsuario: Int,
         nombreUsuario: String,
         tituloPelicula: String? = nil,
+        posterURL: String? = nil,
         comentario: String,
         rating: Int,
         fecha: String? = nil
@@ -141,6 +173,7 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         self.idUsuario = idUsuario
         self.nombreUsuario = nombreUsuario
         self.tituloPelicula = tituloPelicula
+        self.posterURL = posterURL
         self.comentario = comentario
         self.rating = rating
         self.fecha = fecha
@@ -179,8 +212,18 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
             ?? nestedUserName
             ?? "Miembro CineClub"
 
-        let nestedMovieTitle = try? nestedMovie?.decode(String.self, forKey: .titulo)
-        self.tituloPelicula = Self.decodeString(from: container, keys: [.tituloPelicula, .tituloPeliculaSnake]) ?? nestedMovieTitle
+        let nestedMovieTitle = Self.decodeNestedMovieString(from: nestedMovie, keys: [.titulo, .title])
+        self.tituloPelicula = Self.decodeString(from: container, keys: [.tituloPelicula, .tituloPeliculaSnake, .peliculaTitulo]) ?? nestedMovieTitle
+
+        let nestedPoster = Self.decodeNestedMovieString(
+            from: nestedMovie,
+            keys: [.posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
+        )
+
+        self.posterURL = Self.decodeString(
+            from: container,
+            keys: [.posterUrl, .posterURL, .imagenUrl, .imagenURL, .urlPoster, .urlPosterSnake, .portada]
+        ) ?? nestedPoster
 
         self.comentario = decodedComentario
         self.rating = max(1, min(5, Self.decodeInt(from: container, keys: [.rating, .calificacion, .puntuacion, .estrellas]) ?? 5))
@@ -220,6 +263,19 @@ struct Resenia: Identifiable, Decodable, Hashable, Sendable {
         }
         return nil
     }
+
+    private static func decodeNestedMovieString(
+        from container: KeyedDecodingContainer<NestedMovieKeys>?,
+        keys: [NestedMovieKeys]
+    ) -> String? {
+        guard let container else { return nil }
+        for key in keys {
+            if let value = try? container.decode(String.self, forKey: key) {
+                return value
+            }
+        }
+        return nil
+    }
 }
 
 // MARK: - Sample Preview Data
@@ -231,18 +287,20 @@ extension Resenia {
             idPelicula: 1,
             idUsuario: 10,
             nombreUsuario: "Laura Mendoza",
-            comentario: "Fotografía impecable y un final que te deja pensando horas. Totalmente recomendada para ver en Blu-ray.",
+            tituloPelicula: "El Último Silencio",
+            comentario: "Una historia intensa, con una fotografía impecable y actuaciones memorables.",
             rating: 5,
-            fecha: "2026-11-12"
+            fecha: "2025-06-12"
         ),
         Resenia(
             id: 2,
-            idPelicula: 1,
-            idUsuario: 11,
-            nombreUsuario: "Andrés Silva",
-            comentario: "Excelente ritmo y actuaciones sólidas, aunque el segundo acto se siente un poco pausado.",
+            idPelicula: 2,
+            idUsuario: 10,
+            nombreUsuario: "Laura Mendoza",
+            tituloPelicula: "Medianoche",
+            comentario: "Una película atmosférica y memorable. La volvería a ver.",
             rating: 4,
-            fecha: "2026-11-08"
+            fecha: "2025-06-12"
         )
     ]
 }

@@ -10,6 +10,10 @@ struct MainTabView: View {
     @AppStorage("userName") private var userName: String = ""
 
     @StateObject private var catalogoViewModel = CatalogoViewModel()
+    @StateObject private var misRentasViewModel = MisRentasViewModel()
+    @StateObject private var misReseniasViewModel = MisReseniasViewModel()
+    @StateObject private var profileViewModel = ProfileViewModel()
+
     @State private var selectedTab: UserTab = .catalogo
     @State private var isDrawerOpen: Bool = false
 
@@ -54,6 +58,7 @@ struct MainTabView: View {
                 }
 
                 MisRentasView(
+                    viewModel: misRentasViewModel,
                     userName: userName,
                     onOpenDrawer: openDrawer,
                     onTapProfile: { selectedTab = .perfil }
@@ -64,6 +69,7 @@ struct MainTabView: View {
                 }
 
                 MisReseniasView(
+                    viewModel: misReseniasViewModel,
                     userName: userName,
                     onOpenDrawer: openDrawer,
                     onTapProfile: { selectedTab = .perfil }
@@ -73,11 +79,14 @@ struct MainTabView: View {
                     Label(UserTab.misResenias.title, systemImage: UserTab.misResenias.systemImage)
                 }
 
-                UserProfileView(onOpenDrawer: openDrawer)
-                    .tag(UserTab.perfil)
-                    .tabItem {
-                        Label(UserTab.perfil.title, systemImage: UserTab.perfil.systemImage)
-                    }
+                UserProfileView(
+                    viewModel: profileViewModel,
+                    onOpenDrawer: openDrawer
+                )
+                .tag(UserTab.perfil)
+                .tabItem {
+                    Label(UserTab.perfil.title, systemImage: UserTab.perfil.systemImage)
+                }
             }
             .tint(Theme.accentRed)
 
