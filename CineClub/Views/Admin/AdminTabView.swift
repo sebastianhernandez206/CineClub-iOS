@@ -6,133 +6,136 @@
 import SwiftUI
 
 struct AdminTabView: View {
-    @EnvironmentObject private var authViewModel: AuthViewModel
     @AppStorage("userName") private var userName: String = ""
-    @AppStorage("userEmail") private var userEmail: String = ""
-    @AppStorage("userId") private var userId: Int = 0
+    @AppStorage("userRole") private var userRole: String = ""
+
+    @StateObject private var dashboardViewModel = AdminDashboardViewModel()
+    @State private var selectedSection: AdminSection = .dashboard
+    @State private var isDrawerOpen: Bool = false
+
+    private var roleDisplayTitle: String {
+        let normalized = userRole.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if normalized == "ADMIN" || normalized == "ADMINISTRADOR" || normalized == "ADMINISTRADORA" {
+            return "Administrador"
+        }
+        return "Empleado"
+    }
 
     var body: some View {
-        TabView {
-            placeholderScreen(
-                title: "Mostrador",
-                subtitle: "Próximamente: registro de rentas físicas y entregas en mostrador."
-            )
-            .tabItem {
-                Label("Mostrador", systemImage: "barcode.viewfinder")
-            }
+        ZStack(alignment: .leading) {
+            VStack(spacing: 0) {
+                // Active Admin Section Content
+                Group {
+                    switch selectedSection {
+                    case .dashboard:
+                        AdminDashboardView(
+                            viewModel: dashboardViewModel,
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onSelectSection: selectSection
+                        )
 
-            placeholderScreen(
-                title: "Inventario",
-                subtitle: "Próximamente: administración de películas y copias físicas."
-            )
-            .tabItem {
-                Label("Inventario", systemImage: "film.stack")
-            }
+                    case .peliculas:
+                        AdminPeliculasView(
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onTapProfile: { selectSection(.perfil) }
+                        )
 
-            placeholderScreen(
-                title: "Rentas",
-                subtitle: "Próximamente: devoluciones, vencimientos y multas."
-            )
-            .tabItem {
-                Label("Rentas", systemImage: "list.clipboard")
-            }
+                    case .rentas:
+                        AdminRentasView(
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onTapProfile: { selectSection(.perfil) }
+                        )
 
-            staffProfilePlaceholder
-                .tabItem {
-                    Label("Empleado", systemImage: "person.badge.shield.checkmark")
-                }
-        }
-        .tint(Theme.accentRed)
-    }
+                    case .usuarios:
+                        AdminUsuariosView(
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onTapProfile: { selectSection(.perfil) }
+                        )
 
-    private func placeholderScreen(title: String, subtitle: String) -> some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
+                    case .empleados:
+                        AdminEmpleadosView(
+                            userName: userName,
+                            onOpenDrawer: openDrawer,
+                            onTapProfile: { selectSection(.perfil) }
+                        )
 
-            VStack(spacing: 24) {
-                headerBar
-
-                Spacer()
-
-                VStack(spacing: 12) {
-                    StatusBadgeView(text: "Panel Empleado", variant: .available)
-
-                    Text(title)
-                        .font(Theme.Typography.display)
-                        .foregroundStyle(Theme.textPrimary)
-
-                    Text(subtitle)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                }
-
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-        }
-    }
-
-    private var staffProfilePlaceholder: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            VStack(spacing: 24) {
-                headerBar
-
-                VStack(spacing: 16) {
-                    AvatarBadgeView(fullName: userName, size: 72)
-
-                    VStack(spacing: 4) {
-                        Text(userName.isEmpty ? "Empleado CineClub" : userName)
-                            .font(Theme.Typography.title)
-                            .foregroundStyle(Theme.textPrimary)
-
-                        Text(userEmail)
-                            .font(Theme.Typography.body)
-                            .foregroundStyle(Theme.textSecondary)
-
-                        Text("EMPLEADO · ID #\(userId)")
-                            .font(Theme.Typography.monoCaption)
-                            .foregroundStyle(Theme.textMuted)
-                            .padding(.top, 2)
+                    case .perfil:
+                        AdminProfileView(
+                            roleDisplayTitle: roleDisplayTitle,
+                            onOpenDrawer: openDrawer
+                        )
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(24)
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                        .fill(Theme.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                                .stroke(Theme.surfaceBorder, lineWidth: 1)
-                        )
-                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // Dark Bottom Tab Bar (Inicio, Películas, Rentas, Perfil)
+                adminBottomTabBar
+            }
+            .background(Theme.background.ignoresSafeArea())
+
+            // Full-screen Lateral Admin Drawer
+            AdminDrawerView(
+                isOpen: $isDrawerOpen,
+                selectedSection: $selectedSection,
+                userName: userName,
+                roleDisplayTitle: roleDisplayTitle
+            )
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Bottom Tab Bar
+
+    private var adminBottomTabBar: some View {
+        HStack(spacing: 0) {
+            ForEach(AdminSection.bottomBarTabs) { tab in
+                let isSelected = selectedSection == tab
 
                 Button {
-                    authViewModel.logout()
+                    selectSection(tab)
                 } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                        Text("Cerrar Sesión")
-                    }
-                }
-                .buttonStyle(CineClubPrimaryButtonStyle())
+                    VStack(spacing: 5) {
+                        Image(systemName: tab.systemImage)
+                            .font(.system(size: 20, weight: isSelected ? .semibold : .regular))
+                            .foregroundStyle(isSelected ? Theme.accentRed : Theme.textMuted)
 
-                Spacer()
+                        Text(tab.tabTitle)
+                            .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+                            .foregroundStyle(isSelected ? Theme.accentRed : Theme.textMuted)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
+                    .padding(.bottom, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, 20)
+        }
+        .background(
+            Color(hex: "#141414")
+                .ignoresSafeArea(edges: .bottom)
+        )
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(Theme.surfaceBorder)
+                .frame(height: 1)
         }
     }
 
-    private var headerBar: some View {
-        HStack {
-            CineClubLogoView(size: .compact)
-            Spacer()
-            AvatarBadgeView(fullName: userName, size: 42)
+    private func openDrawer() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
+            isDrawerOpen = true
         }
-        .padding(.top, 8)
+    }
+
+    private func selectSection(_ section: AdminSection) {
+        withAnimation(.easeInOut(duration: 0.16)) {
+            selectedSection = section
+        }
     }
 }
 

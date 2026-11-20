@@ -52,6 +52,8 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
     let id: Int
     let folio: String?
     let idPelicula: Int
+    let idUsuario: Int
+    let nombreUsuario: String?
     let tituloPelicula: String
     let posterURL: String?
     let estadoRaw: String
@@ -87,6 +89,51 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         let endSource = (estado == .devuelta ? (fechaDevolucionRaw ?? fechaVencimientoRaw) : fechaVencimientoRaw)
         let end = Self.formatDateString(endSource) ?? "—"
         return "\(start) – \(end)"
+    }
+
+    var isEffectivelyOverdue: Bool {
+        if estado == .vencida { return true }
+        if estado == .activa, let days = computedDaysRemaining, days < 0 { return true }
+        return false
+    }
+
+    var isDueToday: Bool {
+        estado == .activa && computedDaysRemaining == 0
+    }
+
+    var isUrgent: Bool {
+        isEffectivelyOverdue || isDueToday
+    }
+
+    var overdueDaysCount: Int {
+        if let overdue = computedOverdueDays, overdue > 0 {
+            return overdue
+        }
+        return 0
+    }
+
+    var urgentStatusLabel: String {
+        if isEffectivelyOverdue {
+            let days = overdueDaysCount
+            if days > 0 {
+                return days == 1 ? "1 día tarde" : "\(days) días tarde"
+            }
+            return "Vencida"
+        }
+        if isDueToday {
+            return "Vence hoy"
+        }
+        return estado.badgeTitle
+    }
+
+    var estimatedLateFee: Double {
+        if let multa {
+            return max(0, multa)
+        }
+        if isEffectivelyOverdue {
+            return Double(overdueDaysCount) * 20.0
+        }
+        return 0.0
     }
 
     var statusDetailText: String {
@@ -127,7 +174,7 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         }
     }
 
-    private var computedDaysRemaining: Int? {
+    var computedDaysRemaining: Int? {
         if let diasRestantesAPI {
             return diasRestantesAPI
         }
@@ -160,6 +207,15 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
 
         case idPelicula
         case idPeliculaSnake = "id_pelicula"
+
+        case idUsuario
+        case idUsuarioSnake = "id_usuario"
+
+        case nombreUsuario
+        case nombreUsuarioSnake = "nombre_usuario"
+        case nombreCliente
+        case nombreClienteSnake = "nombre_cliente"
+        case cliente
 
         case tituloPelicula
         case tituloPeliculaSnake = "titulo_pelicula"
@@ -221,6 +277,7 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         case diasRetrasoSnake = "dias_retraso"
 
         case pelicula
+        case usuario
     }
 
     private enum NestedMovieKeys: String, CodingKey {
@@ -238,10 +295,21 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         case portada
     }
 
+    private enum NestedUserKeys: String, CodingKey {
+        case id
+        case idUsuario
+        case idUsuarioSnake = "id_usuario"
+        case nombreCompleto
+        case nombreCompletoSnake = "nombre_completo"
+        case nombre
+    }
+
     init(
         id: Int,
         folio: String? = nil,
         idPelicula: Int = 0,
+        idUsuario: Int = 0,
+        nombreUsuario: String? = nil,
         tituloPelicula: String,
         posterURL: String? = nil,
         estadoRaw: String,
@@ -256,6 +324,8 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         self.id = id
         self.folio = folio
         self.idPelicula = idPelicula
+        self.idUsuario = idUsuario
+        self.nombreUsuario = nombreUsuario
         self.tituloPelicula = tituloPelicula
         self.posterURL = posterURL
         self.estadoRaw = estadoRaw
@@ -271,6 +341,7 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let nestedMovie = try? container.nestedContainer(keyedBy: NestedMovieKeys.self, forKey: .pelicula)
+        let nestedUser = try? container.nestedContainer(keyedBy: NestedUserKeys.self, forKey: .usuario)
 
         guard let decodedId = Self.decodeInt(from: container, keys: [.id, .idRenta, .idRentaSnake]) else {
             throw DecodingError.keyNotFound(
@@ -286,10 +357,21 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         self.folio = Self.decodeString(from: container, keys: [.folio, .codigo, .codigoRenta, .codigoRentaSnake])
 
         self.idPelicula = Self.decodeInt(from: container, keys: [.idPelicula, .idPeliculaSnake])
-            ?? (try? nestedMovie?.decode(Int.self, forKey: .id))
-            ?? (try? nestedMovie?.decode(Int.self, forKey: .idPelicula))
-            ?? (try? nestedMovie?.decode(Int.self, forKey: .idPeliculaSnake))
+            ?? Self.decodeNestedMovieInt(from: nestedMovie, keys: [.id, .idPelicula, .idPeliculaSnake])
             ?? 0
+
+        self.idUsuario = Self.decodeInt(from: container, keys: [.idUsuario, .idUsuarioSnake])
+            ?? Self.decodeNestedUserInt(from: nestedUser, keys: [.id, .idUsuario, .idUsuarioSnake])
+            ?? 0
+
+        let nestedUserName = Self.decodeNestedUserString(
+            from: nestedUser,
+            keys: [.nombreCompleto, .nombreCompletoSnake, .nombre]
+        )
+        self.nombreUsuario = Self.decodeString(
+            from: container,
+            keys: [.nombreUsuario, .nombreUsuarioSnake, .nombreCliente, .nombreClienteSnake, .cliente]
+        ) ?? nestedUserName
 
         let nestedTitle = Self.decodeNestedString(from: nestedMovie, keys: [.titulo, .title])
 
@@ -429,6 +511,39 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
         }
         return nil
     }
+
+    private static func decodeNestedMovieInt(
+        from container: KeyedDecodingContainer<NestedMovieKeys>?,
+        keys: [NestedMovieKeys]
+    ) -> Int? {
+        guard let container else { return nil }
+        for key in keys {
+            if let value = try? container.decode(Int.self, forKey: key) { return value }
+        }
+        return nil
+    }
+
+    private static func decodeNestedUserInt(
+        from container: KeyedDecodingContainer<NestedUserKeys>?,
+        keys: [NestedUserKeys]
+    ) -> Int? {
+        guard let container else { return nil }
+        for key in keys {
+            if let value = try? container.decode(Int.self, forKey: key) { return value }
+        }
+        return nil
+    }
+
+    private static func decodeNestedUserString(
+        from container: KeyedDecodingContainer<NestedUserKeys>?,
+        keys: [NestedUserKeys]
+    ) -> String? {
+        guard let container else { return nil }
+        for key in keys {
+            if let value = try? container.decode(String.self, forKey: key) { return value }
+        }
+        return nil
+    }
 }
 
 // MARK: - Preview Samples
@@ -436,32 +551,39 @@ struct Renta: Identifiable, Decodable, Hashable, Sendable {
 extension Renta {
     static let previewSamples: [Renta] = [
         Renta(
-            id: 101,
-            folio: "CC-0101",
+            id: 2381,
+            folio: "CC-2381",
             idPelicula: 2,
+            idUsuario: 12,
+            nombreUsuario: "Mariana Pérez",
             tituloPelicula: "Medianoche",
-            estadoRaw: "ACTIVA",
-            fechaInicioRaw: "2025-06-12",
-            fechaVencimientoRaw: "2025-06-19",
+            estadoRaw: "VENCIDA",
+            fechaInicioRaw: "2025-06-02",
+            fechaVencimientoRaw: "2025-06-09",
             precioTotal: 55.0,
-            diasRestantesAPI: 3
+            multa: 140.0,
+            diasRetrasoAPI: 7
         ),
         Renta(
-            id: 102,
-            folio: "CC-0102",
-            idPelicula: 1,
-            tituloPelicula: "El Último Silencio",
-            estadoRaw: "VENCIDA",
-            fechaInicioRaw: "2025-05-20",
-            fechaVencimientoRaw: "2025-05-27",
+            id: 2382,
+            folio: "CC-2382",
+            idPelicula: 4,
+            idUsuario: 12,
+            nombreUsuario: "Mariana Pérez",
+            tituloPelicula: "Ecos del Pasado",
+            estadoRaw: "ACTIVA",
+            fechaInicioRaw: "2025-06-09",
+            fechaVencimientoRaw: "2025-06-16",
             precioTotal: 65.0,
-            multa: 45.0,
-            diasRetrasoAPI: 3
+            multa: 0.0,
+            diasRestantesAPI: 0
         ),
         Renta(
             id: 103,
             folio: "CC-0103",
             idPelicula: 3,
+            idUsuario: 15,
+            nombreUsuario: "Carlos Ruiz",
             tituloPelicula: "Horizonte Rojo",
             estadoRaw: "DEVUELTA",
             fechaInicioRaw: "2025-05-01",
