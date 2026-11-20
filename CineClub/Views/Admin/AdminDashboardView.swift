@@ -8,6 +8,7 @@ import SwiftUI
 struct AdminDashboardView: View {
     @ObservedObject var viewModel: AdminDashboardViewModel
     @ObservedObject var peliculasViewModel: AdminPeliculasViewModel
+    @ObservedObject var rentasViewModel: AdminRentasViewModel
 
     let userName: String
     let onOpenDrawer: () -> Void
@@ -15,6 +16,8 @@ struct AdminDashboardView: View {
 
     @State private var showNuevaRentaSheet: Bool = false
     @State private var showNuevaPeliculaSheet: Bool = false
+    @State private var showReturnPickerSheet: Bool = false
+    @State private var selectedRentaForDevolucion: Renta?
 
     private let kpiColumns: [GridItem] = [
         GridItem(.flexible(), spacing: 14),
@@ -40,16 +43,18 @@ struct AdminDashboardView: View {
                 await viewModel.loadDashboard()
             }
         }
+        // Nueva Renta Wizard Sheet
         .sheet(isPresented: $showNuevaRentaSheet) {
-            AdminQuickSheetPlaceholder(
-                icon: "plus.circle.fill",
-                title: "Nueva Renta",
-                subtitle: "Próximamente: registro rápido de rentas en mostrador seleccionando cliente y película."
-            )
-            .presentationDetents([.medium])
+            NuevaRentaSheet(viewModel: rentasViewModel) {
+                Task {
+                    await viewModel.loadDashboard()
+                    await peliculasViewModel.fetchPeliculas()
+                }
+            }
+            .presentationDetents([.large])
             .presentationDragIndicator(.visible)
-            .preferredColorScheme(.dark)
         }
+        // Nueva Película Form Sheet
         .sheet(isPresented: $showNuevaPeliculaSheet) {
             PeliculaFormSheet(
                 peliculaToEdit: nil,
@@ -62,6 +67,34 @@ struct AdminDashboardView: View {
                 }
                 return created
             }
+        }
+        // Quick Return Picker Sheet (triggered by "Registrar devolución")
+        .sheet(isPresented: $showReturnPickerSheet) {
+            QuickReturnPickerSheet(
+                rentas: rentasViewModel.pendingReturnRentas.isEmpty
+                    ? viewModel.rentas.filter { $0.estado != .devuelta }
+                    : rentasViewModel.pendingReturnRentas,
+                viewModel: rentasViewModel
+            ) { chosenRenta in
+                showReturnPickerSheet = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    selectedRentaForDevolucion = chosenRenta
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+        }
+        // Direct Devolución Sheet (from Urgent Rentals row or Quick Return Picker)
+        .sheet(item: $selectedRentaForDevolucion) { renta in
+            DevolucionSheet(initialRenta: renta, viewModel: rentasViewModel) {
+                Task {
+                    await viewModel.loadDashboard()
+                    await peliculasViewModel.fetchPeliculas()
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .task {
             await viewModel.loadDashboard()
@@ -136,7 +169,8 @@ struct AdminDashboardView: View {
                 title: "Registrar devolución",
                 subtitle: "Marcar entrega y calcular recargos"
             ) {
-                onSelectSection(.rentas)
+                Task { await rentasViewModel.fetchRentas() }
+                showReturnPickerSheet = true
             }
         }
     }
@@ -379,7 +413,7 @@ struct AdminDashboardView: View {
                     let urgentList = Array(viewModel.rentasUrgentes.prefix(6))
                     ForEach(Array(urgentList.enumerated()), id: \.element.id) { index, renta in
                         Button {
-                            onSelectSection(.rentas)
+                            selectedRentaForDevolucion = renta
                         } label: {
                             urgentRentalRow(renta)
                         }
@@ -457,44 +491,96 @@ struct AdminDashboardView: View {
     }
 }
 
-// MARK: - Temporary Quick Action Sheet Placeholder
+// MARK: - Quick Return Picker Sheet (Dashboard "Registrar devolución")
 
-private struct AdminQuickSheetPlaceholder: View {
-    let icon: String
-    let title: String
-    let subtitle: String
+private struct QuickReturnPickerSheet: View {
+    let rentas: [Renta]
+    @ObservedObject var viewModel: AdminRentasViewModel
+    let onSelect: (Renta) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var query: String = ""
+
+    private var filtered: [Renta] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return rentas }
+        return rentas.filter { renta in
+            viewModel.peliculaTitle(for: renta).lowercased().contains(trimmed)
+                || viewModel.clienteName(for: renta).lowercased().contains(trimmed)
+                || renta.displayFolio.lowercased().contains(trimmed)
+        }
+    }
 
     var body: some View {
         NavigationStack {
             ZStack {
                 Theme.background.ignoresSafeArea()
 
-                VStack(spacing: 16) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color(hex: "#2C1214"))
-                            .frame(width: 68, height: 68)
+                VStack(spacing: 14) {
+                    CineClubInputField(
+                        icon: "magnifyingglass",
+                        placeholder: "Buscar renta activa por cliente o folio",
+                        text: $query
+                    )
 
-                        Image(systemName: icon)
-                            .font(.system(size: 30))
-                            .foregroundStyle(Theme.accentRed)
+                    if filtered.isEmpty {
+                        Spacer()
+                        VStack(spacing: 10) {
+                            Image(systemName: "checkmark.seal")
+                                .font(.system(size: 36))
+                                .foregroundStyle(Theme.statusGreen)
+                            Text("Sin entregas pendientes")
+                                .font(Theme.Typography.headline)
+                                .foregroundStyle(Theme.textPrimary)
+                        }
+                        Spacer()
+                    } else {
+                        ScrollView(showsIndicators: false) {
+                            LazyVStack(spacing: 10) {
+                                ForEach(filtered) { renta in
+                                    Button {
+                                        onSelect(renta)
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            VStack(alignment: .leading, spacing: 4) {
+                                                Text(viewModel.peliculaTitle(for: renta))
+                                                    .font(.system(size: 15.5, weight: .bold))
+                                                    .foregroundStyle(Theme.textPrimary)
+                                                    .lineLimit(1)
+
+                                                Text("\(viewModel.clienteName(for: renta)) · #\(renta.displayFolio)")
+                                                    .font(.system(size: 13))
+                                                    .foregroundStyle(Theme.textMuted)
+                                            }
+
+                                            Spacer()
+
+                                            AdminRentaStatusPill(estado: renta.isEffectivelyOverdue ? .vencida : renta.estado)
+
+                                            Image(systemName: "chevron.right")
+                                                .font(.system(size: 12, weight: .semibold))
+                                                .foregroundStyle(Theme.textMuted)
+                                        }
+                                        .padding(14)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                .fill(Theme.surface)
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                        .stroke(Theme.surfaceBorder, lineWidth: 1)
+                                                )
+                                        )
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
                     }
-
-                    Text(title)
-                        .font(Theme.Typography.title)
-                        .foregroundStyle(Theme.textPrimary)
-
-                    Text(subtitle)
-                        .font(Theme.Typography.body)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
                 }
-                .padding(24)
+                .padding(20)
             }
-            .navigationTitle(title)
+            .navigationTitle("Seleccionar devolución")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -522,6 +608,7 @@ private struct AdminQuickSheetPlaceholder: View {
     return AdminDashboardView(
         viewModel: vm,
         peliculasViewModel: AdminPeliculasViewModel(),
+        rentasViewModel: AdminRentasViewModel(),
         userName: "Laura Mendoza",
         onOpenDrawer: {},
         onSelectSection: { _ in }

@@ -5,6 +5,28 @@
 
 import Foundation
 
+// MARK: - Admin Rental Mutation Requests
+
+struct CreateRentaRequest: Encodable, Sendable {
+    let idPelicula: Int
+    let idUsuario: Int
+    let idEmpleado: Int
+}
+
+struct UpdateRentaProrrogaRequest: Encodable, Sendable {
+    let fechaVencimiento: String
+    let fechaLimite: String
+
+    init(nuevaFechaLimite: Date) {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let formatted = formatter.string(from: nuevaFechaLimite)
+        self.fechaVencimiento = formatted
+        self.fechaLimite = formatted
+    }
+}
+
 // MARK: - Renta Estado
 
 enum RentaEstado: String, CaseIterable, Identifiable, Sendable {

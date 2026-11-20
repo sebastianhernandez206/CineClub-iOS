@@ -11,6 +11,7 @@ struct AdminTabView: View {
 
     @StateObject private var dashboardViewModel = AdminDashboardViewModel()
     @StateObject private var adminPeliculasViewModel = AdminPeliculasViewModel()
+    @StateObject private var adminRentasViewModel = AdminRentasViewModel()
     @State private var selectedSection: AdminSection = .dashboard
     @State private var isDrawerOpen: Bool = false
 
@@ -32,6 +33,7 @@ struct AdminTabView: View {
                         AdminDashboardView(
                             viewModel: dashboardViewModel,
                             peliculasViewModel: adminPeliculasViewModel,
+                            rentasViewModel: adminRentasViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
                             onSelectSection: selectSection
@@ -50,9 +52,16 @@ struct AdminTabView: View {
 
                     case .rentas:
                         AdminRentasView(
+                            viewModel: adminRentasViewModel,
                             userName: userName,
                             onOpenDrawer: openDrawer,
-                            onTapProfile: { selectSection(.perfil) }
+                            onTapProfile: { selectSection(.perfil) },
+                            onRentasChanged: {
+                                Task {
+                                    await dashboardViewModel.loadDashboard()
+                                    await adminPeliculasViewModel.fetchPeliculas()
+                                }
+                            }
                         )
 
                     case .usuarios:

@@ -7,7 +7,7 @@ import Foundation
 
 // MARK: - User Profile Model
 
-struct UserProfile: Decodable, Sendable {
+struct UserProfile: Identifiable, Decodable, Hashable, Sendable {
     let id: Int
     let nombreCompleto: String
     let correo: String
