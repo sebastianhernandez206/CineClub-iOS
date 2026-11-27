@@ -55,8 +55,8 @@ struct PeliculaDetailView: View {
 
     private var heroHeader: some View {
         ZStack(alignment: .bottomLeading) {
-            MoviePosterView(
-                source: pelicula.posterURL,
+            PosterImageView(
+                fileName: pelicula.nombreAsset,
                 title: pelicula.titulo,
                 iconSize: 48,
                 showTitleInPlaceholder: false

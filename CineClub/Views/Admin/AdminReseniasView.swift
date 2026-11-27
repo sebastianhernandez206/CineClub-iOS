@@ -211,7 +211,7 @@ struct AdminReseniasView: View {
     private func moderationCard(_ resenia: Resenia) -> some View {
         HStack(alignment: .top, spacing: 14) {
             // Movie Poster
-            MoviePosterView(source: viewModel.posterSource(for: resenia), iconSize: 16)
+            PosterImageView(fileName: viewModel.posterAssetName(for: resenia), iconSize: 16)
                 .frame(width: 54, height: 78)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(

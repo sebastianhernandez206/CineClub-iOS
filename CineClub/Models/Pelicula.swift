@@ -84,6 +84,10 @@ struct Pelicula: Identifiable, Decodable, Hashable, Sendable {
         !sinopsis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    var nombreAsset: String {
+        PosterImageView.cleanAssetName(from: posterURL)
+    }
+
     var resolvedPosterURL: URL? {
         guard let posterURL else { return nil }
         let trimmed = posterURL.trimmingCharacters(in: .whitespacesAndNewlines)

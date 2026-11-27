@@ -59,18 +59,13 @@ final class AdminReseniasViewModel: ObservableObject {
         return resenia.nombreUsuario
     }
 
-    func posterSource(for resenia: Resenia) -> String? {
-        if let source = resenia.posterURL?.trimmingCharacters(in: .whitespacesAndNewlines), !source.isEmpty {
-            return source
-        }
-        return peliculas.first(where: { $0.id == resenia.idPelicula })?.posterURL
-    }
-
-    func posterURL(for resenia: Resenia) -> URL? {
-        if let url = resenia.resolvedPosterURL {
-            return url
-        }
-        return peliculas.first(where: { $0.id == resenia.idPelicula })?.resolvedPosterURL
+    func posterAssetName(for resenia: Resenia) -> String {
+        PosterImageView.resolveAssetName(
+            directFileName: resenia.posterURL,
+            peliculaId: resenia.idPelicula,
+            tituloPelicula: resenia.tituloPelicula,
+            catalog: peliculas
+        )
     }
 
     // MARK: - GET /resenias

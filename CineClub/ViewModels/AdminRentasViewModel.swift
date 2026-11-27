@@ -131,18 +131,13 @@ final class AdminRentasViewModel: ObservableObject {
         return renta.tituloPelicula
     }
 
-    func posterSource(for renta: Renta) -> String? {
-        if let source = renta.posterURL?.trimmingCharacters(in: .whitespacesAndNewlines), !source.isEmpty {
-            return source
-        }
-        return todasPeliculas.first(where: { $0.id == renta.idPelicula })?.posterURL
-    }
-
-    func resolvedPosterURL(for renta: Renta) -> URL? {
-        if let url = renta.resolvedPosterURL {
-            return url
-        }
-        return todasPeliculas.first(where: { $0.id == renta.idPelicula })?.resolvedPosterURL
+    func posterAssetName(for renta: Renta) -> String {
+        PosterImageView.resolveAssetName(
+            directFileName: renta.posterURL,
+            peliculaId: renta.idPelicula,
+            tituloPelicula: renta.tituloPelicula,
+            catalog: todasPeliculas
+        )
     }
 
     // MARK: - GET /rentas

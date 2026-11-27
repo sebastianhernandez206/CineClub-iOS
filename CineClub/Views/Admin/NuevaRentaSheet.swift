@@ -266,12 +266,8 @@ struct NuevaRentaSheet: View {
                                 }
                             } label: {
                                 VStack(spacing: 0) {
-                                    Color(hex: "#1E1E20")
+                                    PosterImageView(fileName: pelicula.nombreAsset, iconSize: 20)
                                         .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                                        .overlay {
-                                            MoviePosterView(source: pelicula.posterURL, iconSize: 20)
-                                        }
-                                        .clipped()
 
                                     Text(pelicula.titulo)
                                         .font(.system(size: 12.5, weight: .bold))
@@ -308,7 +304,7 @@ struct NuevaRentaSheet: View {
             if let movie = selectedPelicula, let client = selectedCliente {
                 // RESUMEN Card
                 HStack(spacing: 14) {
-                    MoviePosterView(source: movie.posterURL, iconSize: 22)
+                    PosterImageView(fileName: movie.nombreAsset, iconSize: 22)
                         .frame(width: 68, height: 98)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(

@@ -431,7 +431,7 @@ private struct AdminPeliculaRowView: View {
     var body: some View {
         HStack(spacing: 12) {
             // Small Poster
-            MoviePosterView(source: pelicula.posterURL, iconSize: 16)
+            PosterImageView(fileName: pelicula.nombreAsset, iconSize: 16)
                 .frame(width: 48, height: 68)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(

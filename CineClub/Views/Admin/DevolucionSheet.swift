@@ -142,7 +142,7 @@ struct DevolucionSheet: View {
 
     private var movieSummaryCard: some View {
         HStack(spacing: 14) {
-            MoviePosterView(source: viewModel.posterSource(for: renta), iconSize: 20)
+            PosterImageView(fileName: viewModel.posterAssetName(for: renta), iconSize: 20)
                 .frame(width: 62, height: 90)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(

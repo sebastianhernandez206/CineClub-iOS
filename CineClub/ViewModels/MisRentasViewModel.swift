@@ -9,6 +9,7 @@ import Foundation
 @MainActor
 final class MisRentasViewModel: ObservableObject {
     @Published var rentas: [Renta] = []
+    @Published var peliculas: [Pelicula] = []
     @Published var selectedEstado: RentaEstado = .activa
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
@@ -23,7 +24,16 @@ final class MisRentasViewModel: ObservableObject {
         rentas.filter { $0.estado == selectedEstado }
     }
 
-    // MARK: - GET /usuarios/{id}/rentas
+    func posterAssetName(for renta: Renta) -> String {
+        PosterImageView.resolveAssetName(
+            directFileName: renta.posterURL,
+            peliculaId: renta.idPelicula,
+            tituloPelicula: renta.tituloPelicula,
+            catalog: peliculas
+        )
+    }
+
+    // MARK: - GET /usuarios/{id}/rentas (+ cached GET /peliculas for poster lookup)
 
     func fetchRentas(userId: Int, estado: RentaEstado? = nil) async {
         guard userId > 0 else { return }
@@ -36,12 +46,25 @@ final class MisRentasViewModel: ObservableObject {
 
         do {
             let queryItems = [URLQueryItem(name: "estado", value: targetEstado.queryValue)]
-            let fetched: [Renta] = try await networkManager.request(
+            async let rentasTask: [Renta] = networkManager.request(
                 endpoint: "/usuarios/\(userId)/rentas",
                 method: .get,
                 queryItems: queryItems
             )
-            rentas = fetched
+
+            if peliculas.isEmpty {
+                async let peliculasTask: [Pelicula]? = try? networkManager.request(
+                    endpoint: "/peliculas",
+                    method: .get
+                )
+                let (fetchedRentas, fetchedPeliculas) = try await (rentasTask, peliculasTask)
+                rentas = fetchedRentas
+                if let fetchedPeliculas {
+                    peliculas = fetchedPeliculas
+                }
+            } else {
+                rentas = try await rentasTask
+            }
         } catch let apiError as APIError {
             errorMessage = apiError.localizedDescription
         } catch {

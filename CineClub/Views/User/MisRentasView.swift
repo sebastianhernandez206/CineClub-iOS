@@ -189,7 +189,10 @@ struct MisRentasView: View {
                     Button {
                         selectedRentaForDetail = renta
                     } label: {
-                        RentaCardView(renta: renta)
+                        RentaCardView(
+                            renta: renta,
+                            posterAssetName: viewModel.posterAssetName(for: renta)
+                        )
                     }
                     .buttonStyle(.plain)
                 }
@@ -270,11 +273,12 @@ struct MisRentasView: View {
 
 private struct RentaCardView: View {
     let renta: Renta
+    let posterAssetName: String
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             // Poster Thumbnail
-            MoviePosterView(source: renta.posterURL, iconSize: 20)
+            PosterImageView(fileName: posterAssetName, iconSize: 20)
                 .frame(width: 72, height: 102)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(

@@ -9,6 +9,7 @@ import Foundation
 @MainActor
 final class MisReseniasViewModel: ObservableObject {
     @Published var resenias: [Resenia] = []
+    @Published var peliculas: [Pelicula] = []
     @Published var isLoading: Bool = false
     @Published var isMutating: Bool = false
     @Published var errorMessage: String?
@@ -25,7 +26,26 @@ final class MisReseniasViewModel: ObservableObject {
         return count == 1 ? "1 PUBLICACIÓN" : "\(count) PUBLICACIONES"
     }
 
-    // MARK: - GET /usuarios/{id}/resenias
+    func movieTitle(for resenia: Resenia) -> String {
+        if let title = resenia.tituloPelicula?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty {
+            return title
+        }
+        if let matched = peliculas.first(where: { $0.id == resenia.idPelicula }) {
+            return matched.titulo
+        }
+        return "Película #\(resenia.idPelicula)"
+    }
+
+    func posterAssetName(for resenia: Resenia) -> String {
+        PosterImageView.resolveAssetName(
+            directFileName: resenia.posterURL,
+            peliculaId: resenia.idPelicula,
+            tituloPelicula: resenia.tituloPelicula,
+            catalog: peliculas
+        )
+    }
+
+    // MARK: - GET /usuarios/{id}/resenias (+ cached GET /peliculas for poster lookup)
 
     func fetchResenias(userId: Int) async {
         guard userId > 0 else { return }
@@ -35,11 +55,24 @@ final class MisReseniasViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            let fetched: [Resenia] = try await networkManager.request(
+            async let reviewsTask: [Resenia] = networkManager.request(
                 endpoint: "/usuarios/\(userId)/resenias",
                 method: .get
             )
-            resenias = fetched
+
+            if peliculas.isEmpty {
+                async let peliculasTask: [Pelicula]? = try? networkManager.request(
+                    endpoint: "/peliculas",
+                    method: .get
+                )
+                let (fetchedReviews, fetchedPeliculas) = try await (reviewsTask, peliculasTask)
+                resenias = fetchedReviews
+                if let fetchedPeliculas {
+                    peliculas = fetchedPeliculas
+                }
+            } else {
+                resenias = try await reviewsTask
+            }
         } catch let apiError as APIError {
             errorMessage = apiError.localizedDescription
         } catch {

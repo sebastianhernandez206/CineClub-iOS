@@ -341,7 +341,7 @@ struct AdminRentasView: View {
                         renta: renta,
                         peliculaTitle: viewModel.peliculaTitle(for: renta),
                         clienteName: viewModel.clienteName(for: renta),
-                        posterSource: viewModel.posterSource(for: renta),
+                        posterAssetName: viewModel.posterAssetName(for: renta),
                         onTapInfo: {
                             viewModel.clearMessages()
                             rentaForOptions = renta
@@ -449,7 +449,7 @@ private struct AdminRentaCardView: View {
     let renta: Renta
     let peliculaTitle: String
     let clienteName: String
-    let posterSource: String?
+    let posterAssetName: String
     let onTapInfo: () -> Void
     let onPrimaryAction: () -> Void
 
@@ -461,7 +461,7 @@ private struct AdminRentaCardView: View {
             // Tappable Left Info Area -> Prórroga / Eliminar options
             Button(action: onTapInfo) {
                 HStack(alignment: .top, spacing: 12) {
-                    MoviePosterView(source: posterSource, iconSize: 18)
+                    PosterImageView(fileName: posterAssetName, iconSize: 18)
                         .frame(width: 58, height: 86)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(

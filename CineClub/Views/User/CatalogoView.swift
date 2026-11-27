@@ -373,17 +373,13 @@ private struct PeliculaCardView: View {
         VStack(alignment: .leading, spacing: 10) {
             // Poster Container (2:3 aspect ratio)
             ZStack(alignment: .topTrailing) {
-                Color(hex: "#1A1A1A")
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                    .overlay {
-                        MoviePosterView(
-                            source: pelicula.posterURL,
-                            title: pelicula.titulo,
-                            iconSize: 28,
-                            showTitleInPlaceholder: true
-                        )
-                    }
-                    .clipped()
+                PosterImageView(
+                    fileName: pelicula.nombreAsset,
+                    title: pelicula.titulo,
+                    iconSize: 28,
+                    showTitleInPlaceholder: true
+                )
+                .aspectRatio(2.0 / 3.0, contentMode: .fit)
 
                 AvailabilityPillView(isAvailable: pelicula.estaDisponible)
                     .padding(10)

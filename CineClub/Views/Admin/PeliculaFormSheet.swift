@@ -5,49 +5,6 @@
 
 import SwiftUI
 
-// MARK: - Preset Covers Gallery
-
-private struct PresetPosterOption: Identifiable {
-    let id: String
-    let label: String
-    let url: String
-
-    static let presets: [PresetPosterOption] = [
-        PresetPosterOption(
-            id: "noir",
-            label: "Noir",
-            url: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=600&q=80"
-        ),
-        PresetPosterOption(
-            id: "neon",
-            label: "Suspenso",
-            url: "https://images.unsplash.com/photo-1518676590629-3dcbd9c5a5c9?w=600&q=80"
-        ),
-        PresetPosterOption(
-            id: "crimson",
-            label: "Acción",
-            url: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600&q=80"
-        ),
-        PresetPosterOption(
-            id: "drama",
-            label: "Drama",
-            url: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=600&q=80"
-        ),
-        PresetPosterOption(
-            id: "scifi",
-            label: "Sci-Fi",
-            url: "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=600&q=80"
-        ),
-        PresetPosterOption(
-            id: "classic",
-            label: "Clásico",
-            url: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=600&q=80"
-        )
-    ]
-}
-
-// MARK: - PeliculaFormSheet
-
 struct PeliculaFormSheet: View {
     let peliculaToEdit: Pelicula?
     let availableGenres: [String]
@@ -62,14 +19,14 @@ struct PeliculaFormSheet: View {
     @State private var genero: String
     @State private var precioText: String
     @State private var sinopsis: String
-    @State private var posterURL: String
+    @State private var selectedAssetName: String
     @State private var stockDisponible: Int
     @State private var validationError: String?
 
     private var isEditing: Bool { peliculaToEdit != nil }
 
     private let suggestedGenres: [String] = [
-        "Acción", "Drama", "Suspenso", "Terror", "Ciencia ficción", "Comedia", "Animación", "Documental"
+        "Acción", "Drama", "Suspenso", "Terror", "Ciencia Ficción", "Animación", "Comedia", "Documental"
     ]
 
     init(
@@ -90,7 +47,8 @@ struct PeliculaFormSheet: View {
             _genero = State(initialValue: movie.genero)
             _precioText = State(initialValue: movie.precioSemanal > 0 ? String(format: "%.2f", movie.precioSemanal) : "")
             _sinopsis = State(initialValue: movie.sinopsis)
-            _posterURL = State(initialValue: movie.posterURL ?? "")
+            let cleaned = movie.nombreAsset
+            _selectedAssetName = State(initialValue: cleaned.isEmpty ? (PosterImageView.availableCatalogAssets.first ?? "") : cleaned)
             _stockDisponible = State(initialValue: max(0, movie.stockDisponible))
         } else {
             let currentYear = Calendar.current.component(.year, from: Date())
@@ -98,9 +56,9 @@ struct PeliculaFormSheet: View {
             _director = State(initialValue: "")
             _anioText = State(initialValue: "\(currentYear)")
             _genero = State(initialValue: "")
-            _precioText = State(initialValue: "55.00")
+            _precioText = State(initialValue: "50.00")
             _sinopsis = State(initialValue: "")
-            _posterURL = State(initialValue: PresetPosterOption.presets.first?.url ?? "")
+            _selectedAssetName = State(initialValue: PosterImageView.availableCatalogAssets.first ?? "matrix_poster")
             _stockDisponible = State(initialValue: 3)
         }
     }
@@ -182,79 +140,73 @@ struct PeliculaFormSheet: View {
         }
     }
 
-    // MARK: - Cover Selector
+    // MARK: - Cover Selector (19 Local Assets)
 
     private var coverSelectorSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("PORTADA")
-                .font(Theme.Typography.sectionKicker)
-                .tracking(1.5)
-                .foregroundStyle(Theme.textMuted)
+            HStack {
+                Text("SELECCIONA UNA PORTADA")
+                    .font(Theme.Typography.sectionKicker)
+                    .tracking(1.5)
+                    .foregroundStyle(Theme.textMuted)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(PresetPosterOption.presets) { preset in
-                        let isSelected = posterURL.trimmingCharacters(in: .whitespacesAndNewlines) == preset.url
+                Spacer()
 
-                        Button {
-                            withAnimation(.easeOut(duration: 0.16)) {
-                                posterURL = preset.url
-                            }
-                        } label: {
-                            ZStack(alignment: .topTrailing) {
-                                AsyncImage(url: URL(string: preset.url)) { phase in
-                                    switch phase {
-                                    case .success(let image):
-                                        image
-                                            .resizable()
-                                            .scaledToFill()
-                                    default:
-                                        Color(hex: "#232326")
-                                            .overlay(
-                                                Image(systemName: "film")
-                                                    .foregroundStyle(Theme.textMuted)
-                                            )
+                let clean = PosterImageView.cleanAssetName(from: selectedAssetName)
+                if !clean.isEmpty {
+                    Text("\(clean).jpg")
+                        .font(Theme.Typography.monoCaption)
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(1)
+                }
+            }
+
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(PosterImageView.availableCatalogAssets, id: \.self) { assetName in
+                            let isSelected = PosterImageView.cleanAssetName(from: selectedAssetName) == assetName
+
+                            Button {
+                                withAnimation(.easeOut(duration: 0.16)) {
+                                    selectedAssetName = assetName
+                                }
+                            } label: {
+                                ZStack(alignment: .topTrailing) {
+                                    PosterImageView(fileName: assetName, iconSize: 20)
+                                        .frame(width: 76, height: 114)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                .stroke(
+                                                    isSelected ? Theme.accentRed : Theme.surfaceBorder,
+                                                    lineWidth: isSelected ? 2.2 : 1
+                                                )
+                                        )
+
+                                    if isSelected {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 18))
+                                            .foregroundStyle(Theme.accentRed)
+                                            .background(Circle().fill(.white).padding(2))
+                                            .offset(x: -5, y: 5)
                                     }
                                 }
-                                .frame(width: 72, height: 102)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .stroke(
-                                            isSelected ? Theme.accentRed : Theme.surfaceBorder,
-                                            lineWidth: isSelected ? 2 : 1
-                                        )
-                                )
-
-                                if isSelected {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.system(size: 18))
-                                        .foregroundStyle(Theme.accentRed)
-                                        .background(Circle().fill(.white).padding(2))
-                                        .offset(x: -5, y: 5)
-                                }
                             }
+                            .buttonStyle(.plain)
+                            .id(assetName)
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .padding(.vertical, 2)
+                }
+                .padding(.horizontal, -20)
+                .contentMargins(.horizontal, 20, for: .scrollContent)
+                .onAppear {
+                    let target = PosterImageView.cleanAssetName(from: selectedAssetName)
+                    if PosterImageView.availableCatalogAssets.contains(target) {
+                        proxy.scrollTo(target, anchor: .center)
                     }
                 }
-                .padding(.vertical, 2)
-            }
-            .padding(.horizontal, -20)
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-
-            // Optional direct URL input
-            VStack(alignment: .leading, spacing: 6) {
-                Text("URL de portada (opcional)")
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(Theme.textSecondary)
-
-                FormDarkTextField(
-                    placeholder: "https://ejemplo.com/poster.jpg",
-                    text: $posterURL,
-                    icon: "link",
-                    keyboardType: .URL
-                )
             }
         }
     }
@@ -267,7 +219,7 @@ struct PeliculaFormSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 fieldLabel("Título")
                 FormDarkTextField(
-                    placeholder: "Ej. El Último Silencio",
+                    placeholder: "Ej. Blade Runner 2049",
                     text: $titulo,
                     autocapitalization: .words
                 )
@@ -278,7 +230,7 @@ struct PeliculaFormSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     fieldLabel("Director")
                     FormDarkTextField(
-                        placeholder: "Ej. Sofía Morales",
+                        placeholder: "Ej. Denis Villeneuve",
                         text: $director,
                         autocapitalization: .words
                     )
@@ -316,7 +268,7 @@ struct PeliculaFormSheet: View {
                     }
 
                     FormDarkTextField(
-                        placeholder: "Ej. Drama",
+                        placeholder: "Ej. Ciencia Ficción",
                         text: $genero,
                         autocapitalization: .words
                     )
@@ -504,7 +456,8 @@ struct PeliculaFormSheet: View {
             return String(format: "%04d-01-01", yearValue)
         }()
 
-        let trimmedPoster = posterURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanAsset = PosterImageView.cleanAssetName(from: selectedAssetName)
+        let formattedFileName: String? = cleanAsset.isEmpty ? nil : "\(cleanAsset).jpg"
         let trimmedSynopsis = sinopsis.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let request = PeliculaUpsertRequest(
@@ -514,7 +467,7 @@ struct PeliculaFormSheet: View {
             fechaEstreno: resolvedFechaEstreno,
             costoRenta: priceValue,
             stockDisponible: max(0, stockDisponible),
-            imagenArchivo: trimmedPoster.isEmpty ? nil : trimmedPoster,
+            imagenArchivo: formattedFileName,
             sinopsis: trimmedSynopsis.isEmpty ? nil : trimmedSynopsis
         )
 
@@ -593,7 +546,7 @@ private struct FormDarkTextField: View {
 #Preview {
     PeliculaFormSheet(
         peliculaToEdit: nil,
-        availableGenres: ["Acción", "Drama", "Terror"],
+        availableGenres: ["Acción", "Drama", "Ciencia Ficción"],
         isSubmitting: false
     ) { _ in true }
 }

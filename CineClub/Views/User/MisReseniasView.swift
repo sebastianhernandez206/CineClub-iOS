@@ -180,6 +180,8 @@ struct MisReseniasView: View {
                 ForEach(viewModel.resenias) { resenia in
                     MyReseniaCardView(
                         resenia: resenia,
+                        movieTitle: viewModel.movieTitle(for: resenia),
+                        posterAssetName: viewModel.posterAssetName(for: resenia),
                         onEdit: {
                             viewModel.clearMessages()
                             reseniaToEdit = resenia
@@ -252,13 +254,15 @@ struct MisReseniasView: View {
 
 private struct MyReseniaCardView: View {
     let resenia: Resenia
+    let movieTitle: String
+    let posterAssetName: String
     let onEdit: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
             // Small Movie Poster
-            MoviePosterView(source: resenia.posterURL, iconSize: 18)
+            PosterImageView(fileName: posterAssetName, iconSize: 18)
                 .frame(width: 58, height: 84)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
@@ -269,7 +273,7 @@ private struct MyReseniaCardView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(resenia.tituloPelicula ?? "Película #\(resenia.idPelicula)")
+                        Text(movieTitle)
                             .font(.system(size: 17, weight: .bold))
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
